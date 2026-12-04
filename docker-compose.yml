@@ -4,6 +4,8 @@ services:
       context: .
       dockerfile: Dockerfile
     image: hugo-elm-starter:local
+    # tini as PID 1 passes Ctrl+C on; the watchers ignore SIGTERM on their own.
+    init: true
     volumes:
       - .:/src
       - /src/node_modules
@@ -19,6 +21,7 @@ services:
 
   hugo:
     image: hugo-elm-starter:local
+    init: true
     ports:
       - "${PORT:-1313}:${PORT:-1313}"
     volumes:
@@ -43,6 +46,7 @@ services:
   # image (Elm is baked in via the Dockerfile) so no host toolchain is needed.
   elm:
     image: hugo-elm-starter:local
+    init: true
     volumes:
       - .:/src
       - /src/node_modules
