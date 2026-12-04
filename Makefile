@@ -18,9 +18,20 @@ echo $$port
 endef
 
 ## dev: start the dev stack (Tailwind + Elm watchers + Hugo server) on a free port.
+## Ctrl+C exits 0 and removes the containers, which another Ctrl+C cannot stop.
 dev:
 	@PORT=$$($(FIND_PORT)); \
 	export PORT; \
+	opener=; \
+	cleanup() { \
+	  trap '' INT TERM; trap - EXIT; \
+	  if [ -n "$$opener" ]; then kill "$$opener" 2>/dev/null; fi; \
+	  echo "Removing the dev containers..."; \
+	  if command -v setsid >/dev/null 2>&1; then detach="setsid -w"; else detach=; fi; \
+	  $$detach docker compose down --remove-orphans >/dev/null 2>&1; \
+	}; \
+	trap 'cleanup; exit 0' INT TERM; \
+	trap cleanup EXIT; \
 	echo "Starting Hugo dev server on http://localhost:$${PORT}"; \
 	( url="http://localhost:$${PORT}"; \
 	  for _ in $$(seq 1 60); do \
@@ -32,9 +43,10 @@ dev:
 	    fi; \
 	    sleep 1; \
 	  done ) & \
+	opener=$$!; \
 	docker compose build && \
 	docker image prune -f >/dev/null && \
-	docker compose up
+	docker compose up || [ $$? -eq 130 ]
 
 ## stop: stop and remove the dev containers.
 stop:
